@@ -280,7 +280,7 @@ extension SheruWortiseController: WAAppOpenDelegate {
 }
 
 extension SheruWortiseController: WANativeDelegate {
-    func didLoad(nativeAd: WANativeAd, googleNativeAd: Any) {
+    func didLoad(nativeAd: WANativeAd) {
         notifyUnity("OnWortiseNativeLoaded", nativeId)
     }
 
