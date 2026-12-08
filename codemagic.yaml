@@ -5,7 +5,7 @@ workflows:
     instance_type: mac_mini_m2
 
     integrations:
-      app_store_connect: codemagic
+      app_store_connect: Sheru Bhai Rich Life Sim Game
 
     environment:
       ios_signing:
