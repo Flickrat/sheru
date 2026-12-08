@@ -50,10 +50,10 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
     func configurePrivacy(childDirected: Bool, maxRatingIndex: Int) {
         WAAdSettings.childDirected = childDirected
         switch maxRatingIndex {
-        case 0: WAAdSettings.maxAdContentRating = .G
-        case 1: WAAdSettings.maxAdContentRating = .PG
-        case 2: WAAdSettings.maxAdContentRating = .T
-        default: WAAdSettings.maxAdContentRating = .MA
+        case 0: WAAdSettings.maxAdContentRating = .g
+        case 1: WAAdSettings.maxAdContentRating = .pg
+        case 2: WAAdSettings.maxAdContentRating = .t
+        default: WAAdSettings.maxAdContentRating = .ma
         }
     }
 
@@ -78,7 +78,7 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
                 WortiseAds.shared.initialize(assetKey: appId) {
                     DispatchQueue.main.async {
                         if let vc = self.topViewController() {
-                            WAConsentManager.request(ifRequired: vc) { _ in
+                            WAConsentManager.shared.request(ifRequired: vc) { _ in
                                 self.preloadConfiguredUnits()
                                 self.notifyUnity("OnWortiseInitialized", "ok")
                             }
@@ -105,7 +105,7 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
     func requestConsentDialog() {
         DispatchQueue.main.async {
             guard let vc = self.topViewController() else { return }
-            WAConsentManager.request(ifRequired: vc) { _ in
+            WAConsentManager.shared.request(vc) { _ in
                 self.notifyUnity("OnWortiseConsentUpdated", "ok")
             }
         }
