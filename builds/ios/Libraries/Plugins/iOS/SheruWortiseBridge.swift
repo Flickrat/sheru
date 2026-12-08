@@ -105,7 +105,7 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
     func requestConsentDialog() {
         DispatchQueue.main.async {
             guard let vc = self.topViewController() else { return }
-            WAConsentManager.request(vc) { _ in
+            WAConsentManager.request(ifRequired: vc) { _ in
                 self.notifyUnity("OnWortiseConsentUpdated", "ok")
             }
         }
