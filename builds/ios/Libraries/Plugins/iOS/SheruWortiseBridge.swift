@@ -15,6 +15,7 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
     private var rewardedAd: WARewardedAd?
     private var appOpenAd: WAAppOpenAd?
     private var nativeAd: WANativeAd?
+    private var nativeAdLoader: WANativeAdLoader?
 
     private var interstitialId: String = ""
     private var rewardedId: String = ""
@@ -121,6 +122,8 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
                 self.appOpenAd = nil
                 self.nativeAd?.destroy()
                 self.nativeAd = nil
+                self.nativeAdLoader?.destroy()
+                self.nativeAdLoader = nil
             } else {
                 self.preloadConfiguredUnits()
             }
@@ -250,9 +253,12 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
         DispatchQueue.main.async {
             guard !self.adsDisabledForVip, !self.nativeId.isEmpty else { return }
             self.nativeAd?.destroy()
-            let ad = WANativeAd(adUnitId: self.nativeId, delegate: self)
-            ad.load()
-            self.nativeAd = ad
+            self.nativeAd = nil
+            self.nativeAdLoader?.destroy()
+            let loader = WANativeAdLoader(adUnitId: self.nativeId, delegate: self)
+            loader.rootViewController = self.topViewController()
+            loader.loadAd()
+            self.nativeAdLoader = loader
         }
     }
 }
@@ -281,11 +287,9 @@ extension SheruWortiseController: WAAppOpenDelegate {
 
 extension SheruWortiseController: WANativeDelegate {
     func didLoad(nativeAd: WANativeAd) {
+        self.nativeAd?.destroy()
+        self.nativeAd = nativeAd
         notifyUnity("OnWortiseNativeLoaded", nativeId)
-    }
-
-    func didFailToLoad(nativeAd: WANativeAd, error: WAAdError) {
-        notifyUnity("OnWortiseNativeFailed", error.localizedDescription)
     }
 }
 
