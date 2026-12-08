@@ -1,0 +1,3 @@
+Libraries/libiPhone-lib.a
+Data/sharedassets1.assets.resS
+Data/sharedassets0.assets.resS
