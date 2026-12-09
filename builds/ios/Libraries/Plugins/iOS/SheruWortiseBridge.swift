@@ -23,6 +23,8 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
     private var bannerId: String = ""
     private var nativeId: String = ""
     private var adsDisabledForVip: Bool = false
+    private var bannerShouldBeVisible: Bool = false
+    private var bannerLoaded: Bool = false
 
     private func notifyUnity(_ method: String, _ message: String = "") {
         unityReceiver.withCString { objPtr in
@@ -143,22 +145,29 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
     // MARK: - Banner
     func showBanner() {
         DispatchQueue.main.async {
+            self.bannerShouldBeVisible = true
             guard !self.adsDisabledForVip, !self.bannerId.isEmpty, let vc = self.topViewController() else { return }
             if let existing = self.bannerAd {
-                existing.isHidden = false
+                let showNow = self.bannerLoaded
+                existing.isHidden = !showNow
+                existing.isUserInteractionEnabled = showNow
                 return
             }
             let banner = WABannerAd(frame: CGRect(x: 0, y: 0, width: 320, height: 50))
             banner.adUnitId = self.bannerId
             banner.adSize = WAAdSize.height50
             banner.rootViewController = vc
+            banner.delegate = self
             banner.autoRefreshTime = 60.0
             banner.translatesAutoresizingMaskIntoConstraints = false
+            // Stay hidden and non-interactive until a real ad actually loads so empty views never block UI touches
+            banner.isHidden = true
+            banner.isUserInteractionEnabled = false
             vc.view.addSubview(banner)
 
             NSLayoutConstraint.activate([
                 banner.centerXAnchor.constraint(equalTo: vc.view.centerXAnchor),
-                banner.bottomAnchor.constraint(equalTo: vc.view.safeAreaLayoutGuide.bottomAnchor),
+                banner.topAnchor.constraint(equalTo: vc.view.safeAreaLayoutGuide.topAnchor, constant: 6),
                 banner.widthAnchor.constraint(equalToConstant: 320),
                 banner.heightAnchor.constraint(equalToConstant: 50)
             ])
@@ -169,12 +178,16 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
 
     func hideBanner() {
         DispatchQueue.main.async {
+            self.bannerShouldBeVisible = false
             self.bannerAd?.isHidden = true
+            self.bannerAd?.isUserInteractionEnabled = false
         }
     }
 
     func destroyBanner() {
         DispatchQueue.main.async {
+            self.bannerShouldBeVisible = false
+            self.bannerLoaded = false
             self.bannerAd?.destroy()
             self.bannerAd?.removeFromSuperview()
             self.bannerAd = nil
@@ -259,6 +272,25 @@ private func SheruWortiseSendMessage(_ obj: UnsafePointer<CChar>, _ method: Unsa
             loader.rootViewController = self.topViewController()
             loader.loadAd()
             self.nativeAdLoader = loader
+        }
+    }
+}
+
+extension SheruWortiseController: WABannerDelegate {
+    func didLoad(bannerAd: WABannerAd) {
+        DispatchQueue.main.async {
+            self.bannerLoaded = true
+            let showNow = self.bannerShouldBeVisible && !self.adsDisabledForVip
+            bannerAd.isHidden = !showNow
+            bannerAd.isUserInteractionEnabled = showNow
+        }
+    }
+
+    func didFailToLoad(bannerAd: WABannerAd, error: WAAdError) {
+        DispatchQueue.main.async {
+            self.bannerLoaded = false
+            bannerAd.isHidden = true
+            bannerAd.isUserInteractionEnabled = false
         }
     }
 }
