@@ -87,7 +87,7 @@ workflows:
 
     environment:
       ios_signing:
-        distribution_type: ad_hoc
+        distribution_type: app_store
         bundle_identifier: sheru.game
 
       vars:
@@ -131,7 +131,25 @@ workflows:
       - name: Configure Ad-Hoc Code Signing Profiles
         script: |
           set -e
+          PROF_DIR1="$HOME/Library/MobileDevice/Provisioning Profiles"
+          PROF_DIR2="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$PROF_DIR1" "$PROF_DIR2"
+          # Remove the App Store profile so Xcode & xcode-project use ONLY the Ad-Hoc profile
+          rm -f "$PROF_DIR1"/*.mobileprovision "$PROF_DIR2"/*.mobileprovision
+          if [ -n "${ADHOC_PROFILE_B64:-}" ]; then
+            echo "$ADHOC_PROFILE_B64" | base64 --decode > /tmp/sheru_adhoc.mobileprovision
+            UUID=$(security cms -D -i /tmp/sheru_adhoc.mobileprovision | /usr/libexec/PlistBuddy -c "Print :UUID" /dev/stdin)
+            echo "Installing Ad-Hoc profile UUID: $UUID"
+            cp /tmp/sheru_adhoc.mobileprovision "$PROF_DIR1/${UUID}.mobileprovision"
+            cp /tmp/sheru_adhoc.mobileprovision "$PROF_DIR2/${UUID}.mobileprovision"
+            rm -f /tmp/sheru_adhoc.mobileprovision
+          else
+            app-store-connect profiles get 8F6C5X3FJJ --save --profiles-dir="$PROF_DIR1"
+            cp "$PROF_DIR1"/*.mobileprovision "$PROF_DIR2/" 2>/dev/null || true
+          fi
+          ls -la "$PROF_DIR1"
           xcode-project use-profiles --project "$XCODE_PROJECT"
+          cat /Users/builder/export_options.plist || true
 
       - name: Build Ad-Hoc iOS IPA
         script: |
