@@ -137,12 +137,22 @@ workflows:
           # Remove the App Store profile so Xcode & xcode-project use ONLY the Ad-Hoc profile
           rm -f "$PROF_DIR1"/*.mobileprovision "$PROF_DIR2"/*.mobileprovision
           if [ -n "${ADHOC_PROFILE_B64:-}" ]; then
-            echo "$ADHOC_PROFILE_B64" | base64 --decode > /tmp/sheru_adhoc.mobileprovision
-            UUID=$(security cms -D -i /tmp/sheru_adhoc.mobileprovision | /usr/libexec/PlistBuddy -c "Print :UUID" /dev/stdin)
-            echo "Installing Ad-Hoc profile UUID: $UUID"
-            cp /tmp/sheru_adhoc.mobileprovision "$PROF_DIR1/${UUID}.mobileprovision"
-            cp /tmp/sheru_adhoc.mobileprovision "$PROF_DIR2/${UUID}.mobileprovision"
-            rm -f /tmp/sheru_adhoc.mobileprovision
+            echo "Decoding ADHOC_PROFILE_B64 (${#ADHOC_PROFILE_B64} chars)..."
+            python3 - <<'PYEOF'
+          import os, base64, subprocess, plistlib
+          raw = base64.b64decode(os.environ["ADHOC_PROFILE_B64"])
+          p = subprocess.run(["security", "cms", "-D"], input=raw, capture_output=True, check=True)
+          pl = plistlib.loads(p.stdout)
+          uuid = pl["UUID"]
+          print("Installing Ad-Hoc profile:", pl.get("Name"), "UUID:", uuid, "Devices:", len(pl.get("ProvisionedDevices", [])))
+          for d in [
+              os.path.expanduser("~/Library/MobileDevice/Provisioning Profiles"),
+              os.path.expanduser("~/Library/Developer/Xcode/UserData/Provisioning Profiles"),
+          ]:
+              os.makedirs(d, exist_ok=True)
+              with open(os.path.join(d, f"{uuid}.mobileprovision"), "wb") as f:
+                  f.write(raw)
+          PYEOF
           else
             app-store-connect profiles get 8F6C5X3FJJ --save --profiles-dir="$PROF_DIR1"
             cp "$PROF_DIR1"/*.mobileprovision "$PROF_DIR2/" 2>/dev/null || true
