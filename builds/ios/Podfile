@@ -2,12 +2,12 @@ source 'https://cdn.cocoapods.org/'
 platform :ios, '15.0'
 
 target 'UnityFramework' do
-  use_frameworks! :linkage => :static
+  use_frameworks!
   pod 'WortiseSDK', '>= 1.8.1'
 end
 
 target 'Unity-iPhone' do
-  use_frameworks! :linkage => :static
+  use_frameworks!
   inherit! :search_paths
 end
 

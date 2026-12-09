@@ -7,7 +7,14 @@ UnityFramework* UnityFrameworkLoad()
     bundlePath = [bundlePath stringByAppendingString: @"/Frameworks/UnityFramework.framework"];
 
     NSBundle* bundle = [NSBundle bundleWithPath: bundlePath];
-    if ([bundle isLoaded] == false) [bundle load];
+    if ([bundle isLoaded] == false)
+    {
+        NSError* loadError = nil;
+        if (![bundle loadAndReturnError: &loadError])
+        {
+            NSLog(@"[SheruBhai] Failed to load UnityFramework: %@", loadError);
+        }
+    }
 
     UnityFramework* ufw = [bundle.principalClass getInstance];
     if (![ufw appController])

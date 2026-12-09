@@ -168,6 +168,22 @@ workflows:
             --workspace "$XCODE_WORKSPACE" \
             --scheme "$XCODE_SCHEME" \
             --archive-flags="-destination 'generic/platform=iOS'"
+          # Verify every @rpath dynamic framework referenced by UnityFramework is embedded in the IPA
+          rm -rf /tmp/verify_ipa && mkdir -p /tmp/verify_ipa
+          unzip -q build/ios/ipa/*.ipa -d /tmp/verify_ipa
+          APP=$(ls -d /tmp/verify_ipa/Payload/*.app | head -n 1)
+          echo "Embedded Frameworks:"
+          ls -la "$APP/Frameworks"
+          echo "Checking UnityFramework @rpath links:"
+          otool -L "$APP/Frameworks/UnityFramework.framework/UnityFramework" | grep "@rpath" || true
+          for dep in $(otool -L "$APP/Frameworks/UnityFramework.framework/UnityFramework" | awk '/@rpath\//{print $1}' | sed 's|@rpath/||'); do
+            if [ ! -e "$APP/Frameworks/$dep" ]; then
+              echo "ERROR: Missing embedded dynamic framework: $dep"
+              exit 1
+            fi
+          done
+          echo "All @rpath dynamic frameworks verified present!"
+          rm -rf /tmp/verify_ipa
 
     artifacts:
       - build/ios/ipa/*.ipa
