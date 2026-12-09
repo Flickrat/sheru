@@ -97,7 +97,7 @@ workflows:
         XCODE_SCHEME: "Unity-iPhone"
         IOS_MARKETING_VERSION: "1.0"
 
-      xcode: latest
+      xcode: 16.4
 
     scripts:
       - name: Reassemble Large Xcode Assets & Verify Project
